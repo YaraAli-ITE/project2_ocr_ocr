@@ -1,0 +1,7 @@
+names:
+  0: printed
+  1: hand
+path: C:\Users\yara\Desktop\project 2\project2_ocr_ocr\testing
+test: test/images
+train: train/images
+val: valid/images
