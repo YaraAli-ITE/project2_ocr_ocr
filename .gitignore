@@ -1,0 +1,32 @@
+# Ignore generated images and model weights
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.webp
+
+*.pt
+*.pth
+*.ckpt
+*.weights
+*.bin
+*.onnx
+*.h5
+*.keras
+*.model
+*.joblib
+*.pkl
+
+# Ignore common generated folders
+__pycache__/
+.vscode/
+image_correct/
+imagecorrect/
+cropped_fields/
+ocr_results/
+
+# Ignore test data folders if you don't want them in Git
+# testing/
