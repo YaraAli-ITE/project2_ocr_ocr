@@ -28,5 +28,16 @@ imagecorrect/
 cropped_fields/
 ocr_results/
 
-# Ignore test data folders if you don't want them in Git
-# testing/
+# Ignore test and data folders
+testing/
+**/test/**
+**/labels/**
+
+# Ignore generated text/label files
+*.txt
+*.json
+*.csv
+
+# Ignore temporary outputs
+project2_ocr_ocr-output.md
+project2_ocr_ocr-output.txt
