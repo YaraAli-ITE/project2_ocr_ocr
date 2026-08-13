@@ -54,8 +54,8 @@ class YoloPrinted:
         if fix_mirror:
             warped = cv2.flip(warped, 1)
 
-        if max_h > max_w:
-            warped = cv2.rotate(warped, cv2.ROTATE_90_CLOCKWISE)
+        # if max_h > max_w:
+        #     warped = cv2.rotate(warped, cv2.ROTATE_90_CLOCKWISE)
 
         return warped
 

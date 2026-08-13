@@ -1,6 +1,5 @@
 import cv2
 import numpy as np
-from preprocessing.constants import TARGET_COLS
 
 
 def _clip01(value: float) -> float:
@@ -8,7 +7,7 @@ def _clip01(value: float) -> float:
 
 
 def analyze_classically(img: np.ndarray) -> dict:
-    """4-Channel Classical CV Feature Extractor"""
+    """5-Channel Classical CV Feature Extractor (Noise, Illumination, Contrast, Blur, Skew/Perspective)"""
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if len(img.shape) == 3 else img
 
     # 1. Noise
@@ -46,11 +45,49 @@ def analyze_classically(img: np.ndarray) -> dict:
         else (1.0 if lap_var < 20 else 0.0)
     )
 
+    # 5. Skew Angle Detection (MinAreaRect) - محسّن مع معاملات ديناميكية
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    thresh = cv2.adaptiveThreshold(
+        blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 11, 2
+    )
+    
+    # معاملات Morphology ديناميكية بناءً على حجم الصورة
+    h, w = gray.shape[:2]
+    kernel_width = max(10, min(h, w) // 50)   # عرض kernel ديناميكي
+    kernel_height = max(2, kernel_width // 4)  # ارتفاع أقل للتأكيد على الخطوط الأفقية
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_width, kernel_height))
+    
+    # عدد iterations يعتمد على نوعية الصورة (معظم الحالات 1-2)
+    dilations = 2 if np.mean(gray) > 100 else 3  # صور مظلمة تحتاج تمدد أكثر
+    dilated = cv2.dilate(thresh, kernel, iterations=dilations)
+    
+    contours, _ = cv2.findContours(dilated, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+
+    skew_angle = 0.0
+    if contours:
+        # فلترة العيوب الصغيرة جداً
+        min_area = max(100, (h * w) // 10000)  # حد أدنى ديناميكي
+        all_points = np.vstack([c for c in contours if cv2.contourArea(c) > min_area])
+        if len(all_points) > 0:
+            rect = cv2.minAreaRect(all_points)
+            angle = rect[-1]
+            if angle < -45:
+                angle = -(90 + angle)
+            elif angle > 45:
+                angle = 90 - angle
+            else:
+                angle = -angle
+            skew_angle = float(angle)
+
+    skew_score = _clip01(abs(skew_angle) / 15.0)
+
     return {
         "noise": noise_score,
         "uneven_illumination": uneven_score,
         "illumination_contrast_defects": combined_light_score,
         "blur": blur_score,
+        "skew_score": skew_score,
+        "skew_angle": skew_angle,
     }
 
 
@@ -62,4 +99,5 @@ def build_interpretation(preds: dict) -> dict:
             preds["illumination_contrast_defects"] > 0.15
         ),
         "needs_deblurring": bool(preds["blur"] > 0.12),
+        "needs_deskewing": bool(abs(preds.get("skew_angle", 0.0)) > 0.8),
     }

@@ -27,6 +27,7 @@ image_correct/
 imagecorrect/
 cropped_fields/
 ocr_results/
+ui/
 
 # Ignore test and data folders
 testing/

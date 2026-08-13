@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 from pathlib import Path
 from ultralytics import YOLO
-
+from PIL import Image, ImageOps
 class BillSegmentor:
     def __init__(self, model_path: str, device: str = None):
         """
